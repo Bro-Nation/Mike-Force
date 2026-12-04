@@ -31,10 +31,8 @@ _tank enableSimulationGlobal true;
 _tank setVariable ["spawnObj", _spawnObj, true];
 
 // Indestructible dozer blade
-private _modelPath = getText (configFile >> "CfgVehicles" >> "Land_vn_bulldozer_01_wreck_f" >> "model");
-_modelPath = _modelPath trim ["\", 1];
-
-private _dozer = createSimpleObject [_modelPath, _pos, true];
+private _dozer = createSimpleObject ["Land_vn_bulldozer_01_wreck_f", AGLToASL _pos, false];
+_dozer allowDamage false;
 _dozer attachTo [_tank, [0, 1, -0.8]];
 _dozer setDir 180;
 
