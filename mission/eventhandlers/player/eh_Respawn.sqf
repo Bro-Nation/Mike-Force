@@ -40,7 +40,7 @@ call vn_mf_fnc_action_init;
 
 // Check required mods on the client; the server remains authoritative for curator access.
 if (hasInterface && {[] call vn_mf_fnc_check_zeus_pack}) then {
-	diag_log format ["[CLIENT] Player %1 (%2) has required mods for Zeus", name player, getPlayerUID player];
+	diag_log format ["[CLIENT] Player %1 (%2) passed the Zeus mod check", name player, getPlayerUID player];
 
 	[player] remoteExec ["vn_mf_fnc_curator_init", 2];
 };

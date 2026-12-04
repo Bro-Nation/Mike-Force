@@ -510,3 +510,9 @@ player addEventHandler ["Respawn", {
 
 // Slingloading specifica keybinds
 [] call vn_mf_fnc_bn_add_slingload_keybinds;
+
+// Check required mods on the client; the server remains authoritative for curator access.
+if (hasInterface && {[] call vn_mf_fnc_check_zeus_pack}) then {
+	diag_log format ["[CLIENT] Player %1 (%2) passed the Zeus mod check", name player, getPlayerUID player];
+	[player] remoteExec ["vn_mf_fnc_curator_init", 2];
+};
