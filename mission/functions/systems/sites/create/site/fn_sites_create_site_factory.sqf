@@ -169,6 +169,7 @@ params ["_pos"];
 		_siteStore setVariable ["staticGuns", _factoryObjects select {_x isKindOf "StaticWeapon"}];
 		_siteStore setVariable ["vehicles", _factoryObjects]; 
 		_siteStore setVariable ["objectsToDestroy", _factoryObjects select {typeOf _x in _objectTypesToDestroy}];
+		[_siteStore, _factoryObjects] call vn_mf_fnc_sites_utils_request_static_crews;
 	},
 	//Teardown condition check code
 	{
