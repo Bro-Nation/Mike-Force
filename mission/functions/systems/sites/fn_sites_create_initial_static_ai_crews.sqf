@@ -4,7 +4,7 @@
     Public: No
     
     Description:
-		Creates new AI groups to crew specific static weapons within an AO.
+		Creates new AI groups to crew AA static weapons within an AO.
 		This happens immediately after all sites have been spawned, so that
 		we can have AI on the sites and ready to go before players are on
 		the ground -- which is when AI will start being spawned otherwise.
@@ -13,8 +13,7 @@
 		dies, allowing paradigm managed AI to come in and mount the statics
 		later.
 
-		I've nerfed from crewing ALL static weapons to just AA statics for
-		now. See how they take it.
+		Non-AA site weapons use AI crew objectives instead.
     
     Parameter(s):
 		None
@@ -31,13 +30,7 @@ private _initialMountedAiGroups = vn_site_objects
 		(typeOf _x) in [
 			'vn_o_nva_navy_static_zpu4',
 			'vn_o_nva_65_static_zpu4',
-			"vn_o_nva_static_zpu4",
-			"vn_o_vc_static_dshkm_low_01",
-			"vn_o_vc_static_pk_high",
-			"vn_o_vc_static_rpd_high",
-			"vn_o_vc_static_dshkm_high_01",
-			"vn_o_vc_static_sgm_low_01",
-			"vn_o_vc_static_mg42_low"
+			"vn_o_nva_static_zpu4"
 		];
 	}
 	apply {
@@ -97,7 +90,7 @@ private _initialMountedAiGroups = vn_site_objects
 persist so we can delete easily if there are issues with the AI.
 
 command below will delete all AI units that were initially spawned
-in on AA/Mortars without deleting the static weapon the AI unit was
+in on AA without deleting the static weapon the AI unit was
 a crew member of.
 
 in server side debug console:

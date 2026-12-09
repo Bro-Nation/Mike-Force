@@ -555,6 +555,7 @@ class CfgFunctions
 			class sites_utils_std_check_teardown {};
 			class sites_utils_normalise_object_placement {};
 			class sites_utils_add_disable_weapon_action {};
+			class sites_utils_request_static_crews {};
 		}
 
 		// tunnel subsystem for managing tunnel teleports and objectives
