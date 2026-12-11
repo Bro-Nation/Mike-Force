@@ -99,7 +99,7 @@ private _eh = _unit addEventHandler ["MagazineReloading", {
 	// We can use the animation state to determine if evasive or sprint
 	// it's a very cheap check: https// community.bohemia.net/wiki/AnimationTitles
 	// Defined here (inside the handler) because event handler code does not
-	// capture local variables from the outer script then and passed to the spawn below.
+	// capture local variables from the outer script and then passed to the spawn below.
 	private _isSprintingCheck = {
 		params ["_unit"];
 		private _anim = toLower animationState _unit;
