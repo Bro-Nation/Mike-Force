@@ -9,7 +9,7 @@
 	        Reloading - suspends stamina drain and holds stamina steady for the duration of the reload.
 	        
 	if the unit sprinted at any point during the reload, a fixed 5s stamina penalty is applied on completion
-	I picked 5s because full stamina is ~60s so 1/12th felt about right, so long as they can cheese it by
+	I picked 5s because full stamina is ~60s so 1/12th felt about right, so long as they can't cheese it by
 	continuously reloading on the run.
 	
 	Safe to call repeatedly for the same unit as it cleans up any handlers/reload monitors on subsequent calls
