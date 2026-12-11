@@ -510,3 +510,15 @@ player addEventHandler ["Respawn", {
 
 // Slingloading specifica keybinds
 [] call vn_mf_fnc_bn_add_slingload_keybinds;
+
+
+// Install event handlers/watcher to handle stamina around reloads
+[player] call vn_mf_fnc_fix_reload_stamina;
+
+
+// Reinstall after respawn.
+player addEventHandler ["Respawn", {
+    params ["_newUnit", "_oldUnit"];
+
+    [_newUnit] call vn_mf_fnc_fix_reload_stamina;
+}];

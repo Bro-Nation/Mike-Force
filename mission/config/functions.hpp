@@ -800,6 +800,12 @@ class CfgFunctions
 			class counterarty_get_session {};
 		};
 
+		class stamina {
+			file = "functions\systems\stamina";
+
+			class fix_reload_stamina {};
+		};
+
 		class mod_support
 		{
 			class init_comms {};
