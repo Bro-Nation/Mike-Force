@@ -22,6 +22,7 @@ params
 	"_corpse"
 ];
 
+[_unit] call vn_mf_fnc_fix_reload_stamina;
 
 // restart master loop
 0 spawn para_c_fnc_compiled_loop_init;
