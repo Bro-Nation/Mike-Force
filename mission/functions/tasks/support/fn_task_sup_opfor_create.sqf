@@ -191,7 +191,7 @@ _taskDataStore setVariable ["create_units", {
 		["FAILED"] call _fnc_finishTask;
 	};
 
-	private _group = createGroup east;
+	private _group = createGroup [east, true];
 
 	if (_unitType isEqualTo "foot") then {
 		{
@@ -205,7 +205,10 @@ _taskDataStore setVariable ["create_units", {
 				_vehPos = _spawnPos;
 			};
 			private _veh = createVehicle [_x, _vehPos, [], 0, "NONE"];
-			createVehicleCrew _veh;
+			private _crewGroup = createVehicleCrew _veh;
+			if (!isNull _crewGroup) then {
+				_crewGroup deleteGroupWhenEmpty true;
+			};
 			{_x setSkill 0.5; _x joinSilent _group;} forEach crew _veh;
 		} forEach _units;
 	};
