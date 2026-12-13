@@ -167,6 +167,20 @@ if (!isNull _target && {_idc in [632,640]}) then {
     };
 };
 
+private _occupiedVehicle = vehicle player;
+private _openedInventory = uiNamespace getVariable ["vn_mf_active_inventory_container", objNull];
+if (_groundActive && {_occupiedVehicle isNotEqualTo player} && {_openedInventory isEqualTo _occupiedVehicle}) then {
+    if (_idc in [619, 633, 638]) then {
+        _target = _occupiedVehicle;
+        _mode = "give";
+    };
+    if (_idc isEqualTo 632) then {
+        _source = _occupiedVehicle;
+        _target = player;
+        _mode = "take";
+    };
+};
+
 if (_idc in [632, 640]) then {
     private _openedContainer = uiNamespace getVariable ["vn_mf_active_inventory_container", objNull];
     private _openedGround = missionNamespace getVariable ["vn_mf_targetContainer", objNull];

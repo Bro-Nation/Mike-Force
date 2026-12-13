@@ -39,7 +39,11 @@ params ["_pos"];
 
 			if(typeof _x == "vn_o_static_rsna75" || typeof _x == "vn_sa2") then {
 				_x enableSimulation true;
-				createVehicleCrew _x;
+				private _wasEmpty = crew _x isEqualTo [];
+				private _crewGroup = createVehicleCrew _x;
+				if (_wasEmpty && {!isNull _crewGroup}) then {
+					_crewGroup deleteGroupWhenEmpty true;
+				};
 
 				_x setVehicleRadar 1;
 				_x setVehicleReportOwnPosition true;

@@ -5,7 +5,8 @@
 
     Description:
         Creates an underwater wreck site objective using a submerged wreck,
-        debris, and radio object. Uses the standard site framework.
+        debris, and radio object. Attempts to spawn a crewed PAVN boat in
+        nearby deep water.
 
     Parameter(s):
         _pos - Position where the underwater wreck site is created
@@ -110,8 +111,51 @@ params ["_pos"];
 
         // --- COLLECT PERSISTENT OBJECTS ---
         private _persistentObjects = [_boat, _blackbox];
-        vn_site_objects append _persistentObjects;
 
+        // Find a clear surface position over water more than seven metres deep.
+        private _boatPositions = [[_sitePos # 0, _sitePos # 1, 0]];
+        for "_distance" from 10 to 50 step 10 do {
+            for "_direction" from 0 to 330 step 30 do {
+                _boatPositions pushBack (_sitePos getPos [_distance, _direction]);
+            };
+        };
+        _boatPositions = _boatPositions call BIS_fnc_arrayShuffle;
+        private _positionIndex = _boatPositions findIf {
+            surfaceIsWater _x
+            && {getTerrainHeightASL _x < -7}
+            && {nearestObjects [_x, ["Ship", "LandVehicle", "Air", "Man", "House", "Static"], 15] isEqualTo []}
+        };
+
+        if (_positionIndex >= 0) then {
+            private _boatClass = selectRandom [
+                "vn_o_boat_03_01",
+                "vn_o_boat_03_02",
+                "vn_o_boat_04_01",
+                "vn_o_boat_04_02"
+            ];
+            private _patrolPos = _boatPositions # _positionIndex;
+            private _patrolBoat = createVehicle [_boatClass, _patrolPos, [], 0, "CAN_COLLIDE"];
+            if (isNull _patrolBoat) then {
+                diag_log format ["Underwater wreck %1: failed to create patrol boat %2", _siteId, _boatClass];
+            } else {
+                _patrolBoat setPosASL [_patrolPos # 0, _patrolPos # 1, 0.5];
+                _patrolBoat setDir (random 360);
+                private _crewGroup = createVehicleCrew _patrolBoat;
+                if (isNull _crewGroup || {units _crewGroup isEqualTo []}) then {
+                    diag_log format ["Underwater wreck %1: failed to create crew for %2", _siteId, _boatClass];
+                    deleteVehicle _patrolBoat;
+                    if (!isNull _crewGroup) then {deleteGroup _crewGroup};
+                } else {
+                    _crewGroup deleteGroupWhenEmpty true;
+                    vn_site_objects append (units _crewGroup);
+                    _persistentObjects pushBack _patrolBoat;
+                };
+            };
+        } else {
+            diag_log format ["Underwater wreck %1: no suitable patrol boat position within 50m", _siteId];
+        };
+
+        vn_site_objects append _persistentObjects;
 
         // --- STORE SITE DATA ---
         _siteStore setVariable ["markers", [_marker]];

@@ -52,7 +52,10 @@ private _containerEnabled = if (isNull _display) then { false } else { ctrlEnabl
 
 private _groundPaneActive = _groundVisible && { !(_containerVisible && {_containerEnabled}) };
 private _containerPaneActive = _containerVisible && { !(_groundVisible && {_groundEnabled}) };
-private _groundDestination = (_mode isEqualTo "give") && {_groundPaneActive};
+private _occupiedVehicle = vehicle player;
+private _vehicleDestination = _occupiedVehicle isNotEqualTo player && {_target isEqualTo _occupiedVehicle} &&
+    {(uiNamespace getVariable ["vn_mf_active_inventory_container", objNull]) isEqualTo _occupiedVehicle};
+private _groundDestination = (_mode isEqualTo "give") && {_groundPaneActive} && {!_vehicleDestination};
 
 if ((_mode isEqualTo "give") && {isNull _target} && {_groundPaneActive || {_groundVisible}}) then {
     _target = [player] call vn_mf_fnc_inventory_ground_holder;

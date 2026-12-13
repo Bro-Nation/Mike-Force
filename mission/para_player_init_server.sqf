@@ -36,6 +36,12 @@ private _initialised = _player getVariable "para_s_player_initialised";
 if !(isNil "_initialised") exitWith {};
 
 private _uid = getPlayerUID _player;
+
+// The host player may not have existed when the local curator whitelist was first populated.
+if (!isDedicated && {hasInterface} && {_player isEqualTo player}) then {
+	call para_s_fnc_curator_populate;
+};
+
 (["GET", (_uid + "_data"), []] call para_s_fnc_profile_db) params ["","_object_data"];
 
 private _config = (missionConfigFile >> "gamemode" >> "vars" >> "players");

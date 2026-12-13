@@ -35,7 +35,10 @@ private _targets = [];
 {
     private _target = createVehicle ["B_TargetSoldier", _pos, [], 0, "CAN_COLLIDE"];
     if (!isNull _target) then {
-        createVehicleCrew _target;
+        private _crewGroup = createVehicleCrew _target;
+        if (!isNull _crewGroup) then {
+            _crewGroup deleteGroupWhenEmpty true;
+        };
         _target allowDamage false;
         _target attachTo [_vehicle, _x];
         _target setVariable ["vn_mf_bulldozer_target", true, true];

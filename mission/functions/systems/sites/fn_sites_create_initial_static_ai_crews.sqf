@@ -44,7 +44,11 @@ private _initialMountedAiGroups = vn_site_objects
 		// force enable simulation otherwise the AI can't shoot
 		// for some reason
 		_x enableSimulationGlobal true;
+		private _wasEmpty = crew _x isEqualTo [];
 		private _grpCrew = createVehicleCrew _x;
+		if (_wasEmpty && {!isNull _grpCrew}) then {
+			_grpCrew deleteGroupWhenEmpty true;
+		};
 
 		// TODO: Refactor paradigm fn_loadbal_create_squad.sqf into two functions:
 		// * fn_loadbal_change_group_owner.sqf

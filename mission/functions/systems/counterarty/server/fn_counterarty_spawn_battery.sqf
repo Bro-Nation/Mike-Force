@@ -108,6 +108,9 @@ for "_i" from 0 to (_gunCount - 1) do {
 	_gun setDir (_gun getDir _fsbPos);
 
 	private _crew = createVehicleCrew _gun;
+	if (!isNull _crew) then {
+		_crew deleteGroupWhenEmpty true;
+	};
 	(units _crew) joinSilent _group;
 	deleteGroup _crew;
 

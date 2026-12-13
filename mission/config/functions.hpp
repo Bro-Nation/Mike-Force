@@ -275,6 +275,7 @@ class CfgFunctions
 			class action_holdActionAdd {};
 			class action_can_crew_static {};
 			class action_crew_static {};
+			class action_remove_static_wreck {};
 			class action_ai_snap_neck {};
 			class action_search_weapon {};
 			class action_vehspawner_show_spawn_point {};
