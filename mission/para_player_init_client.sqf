@@ -477,6 +477,20 @@ vn_fnc_toggle_playericons = {
     } else {};
 }] call BIS_fnc_addScriptedEventHandler;
 
+[missionNamespace, "arsenalOpened", {
+    if (isStaminaEnabled player) then {
+        player setVariable ["BN_arsenalSavedStamina", getStamina player];
+    };
+}] call BIS_fnc_addScriptedEventHandler;
+
+[missionNamespace, "arsenalClosed", {
+    private _savedStamina = player getVariable "BN_arsenalSavedStamina";
+    if (!isNil "_savedStamina") then {
+        player setStamina _savedStamina;
+        player setVariable ["BN_arsenalSavedStamina", nil];
+    };
+}] call BIS_fnc_addScriptedEventHandler;
+
 //Add Insignia on Respawn
 player addEventHandler ["Respawn", {
     params ["_unit", "_corpse"];
@@ -514,11 +528,3 @@ player addEventHandler ["Respawn", {
 
 // Install event handlers/watcher to handle stamina around reloads
 [player] call vn_mf_fnc_fix_reload_stamina;
-
-
-// Reinstall after respawn.
-player addEventHandler ["Respawn", {
-    params ["_newUnit", "_oldUnit"];
-
-    [_newUnit] call vn_mf_fnc_fix_reload_stamina;
-}];

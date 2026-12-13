@@ -1,26 +1,26 @@
 /*
-	    File: fn_init_reload_stamina_handlers.sqf
-	    Author: TernaryOperator
-	    Public: No
-	    
-	    Description:
-	        Installs the firing and reload stamina event handlers on the unit.
-	        Firing - compensates for the immediate stamina loss caused by firing a weapon.
-	        Reloading - suspends stamina drain and holds stamina steady for the duration of the reload.
-	        
-	if the unit sprinted at any point during the reload, a fixed 5s stamina penalty is applied on completion
-	I picked 5s because full stamina is ~60s so 1/12th felt about right, so long as they can't cheese it by
-	continuously reloading on the run.
-	
-	Safe to call repeatedly for the same unit as it cleans up any handlers/reload monitors on subsequent calls
-	    
-	    Parameter(s):
-	        _unit - Unit to install the handlers on, must be local [Object]
-	    
-	    Returns: nothing
-	    
-	    Example(s):
-	        [player] call vn_mf_fnc_fix_reload_stamina;
+	File: fn_fix_reload_stamina.sqf
+	Author: TernaryOperator
+	modified: Tylervip
+	Public: No
+
+	Description:
+		Installs stamina event handlers on a local unit.
+		Non-primary muzzle shots and final rounds briefly suspend stamina and
+		restore the value captured by the firing handler. Reloading suspends
+		stamina drain and applies a penalty proportional to the time spent
+		sprinting and the unit's current normalized load.
+
+		Safe to call repeatedly for the same unit. Existing handlers and an active
+		reload monitor are cleaned up before the new handlers are installed.
+
+	Parameter(s):
+		_unit - Unit to install the handlers on, must be local [OBJECT]
+
+	Returns: nothing
+
+	Example(s):
+		[player] call vn_mf_fnc_fix_reload_stamina;
 */
 
 params ["_unit"];
@@ -29,18 +29,14 @@ if (isNull _unit || {
 	!local _unit
 }) exitWith {};
 
+[_unit, "BN_staminaWasEnabled", "BN_reloadSavedStamina"] call vn_mf_fnc_restore_stamina_state;
+[_unit, "BN_firedStaminaWasEnabled", "BN_firedSavedStamina"] call vn_mf_fnc_restore_stamina_state;
+
 private _installToken = (_unit getVariable ["BN_reloadToken", 0]) + 1;
 _unit setVariable ["BN_reloadToken", _installToken];
-
-if (!isNil {
-	_unit getVariable "BN_staminaWasEnabled"
-}) then {
-	_unit enableStamina (_unit getVariable "BN_staminaWasEnabled");
-	_unit setVariable ["BN_staminaWasEnabled", nil];
-};
+_unit setVariable ["BN_firedToken", (_unit getVariable ["BN_firedToken", 0]) + 1];
 
 private _oldFiredEH = _unit getVariable ["BN_firedEH", -1];
-
 if (_oldFiredEH >= 0) then {
 	_unit removeEventHandler ["FiredMan", _oldFiredEH];
 };
@@ -48,230 +44,238 @@ if (_oldFiredEH >= 0) then {
 private _firedEH = _unit addEventHandler ["FiredMan", {
 	params ["_unit", "_weapon", "_muzzle"];
 
-	// Exit if it's primary fire mode of the weapon, no need to continue.
-	if (_muzzle == _weapon) exitWith {};
+	private _firingAlreadySuspended = !isNil {
+		_unit getVariable "BN_firedStaminaWasEnabled"
+	};
+	private _firedLastRound = (_unit ammo _muzzle) <= 0;
 
-	private _before = getStamina _unit;
+	if (!local _unit || {
+		!isStaminaEnabled _unit && {
+			!_firingAlreadySuspended
+		}
+	} || {
+		_muzzle == _weapon && {
+			!_firedLastRound
+		}
+	}) exitWith {};
 
-	[_unit, _before] spawn {
-		params ["_unit", "_before"];
+	private _token = (_unit getVariable ["BN_firedToken", 0]) + 1;
+	_unit setVariable ["BN_firedToken", _token];
+
+	private _savedStamina = _unit getVariable ["BN_firedSavedStamina", getStamina _unit];
+	_unit setVariable ["BN_firedStaminaWasEnabled", true];
+	_unit setVariable ["BN_firedSavedStamina", _savedStamina];
+	_unit enableStamina false;
+
+	[_unit, _token] spawn {
+		params ["_unit", "_token"];
 
 		sleep 0.05;
 
-		if (!alive _unit) exitWith {};
+		if (
+			isNull _unit ||
+			{!local _unit} ||
+			{(_unit getVariable ["BN_firedToken", -1]) != _token} ||
+			{!isNil {_unit getVariable "BN_staminaWasEnabled"}}
+		) exitWith {};
 
-		private _after = getStamina _unit;
-		private _loss = _before - _after;
-
-		// Compensate for the immediate firing penalty
-		if (_loss > 0) then {
-			_unit setStamina (_after + _loss);
-		};
+		[_unit, "BN_firedStaminaWasEnabled", "BN_firedSavedStamina"] call vn_mf_fnc_restore_stamina_state;
 	};
 }];
-
 _unit setVariable ["BN_firedEH", _firedEH];
 
-private _oldEH = _unit getVariable ["BN_reloadEH", -1];
-
-if (_oldEH >= 0) then {
-	_unit removeEventHandler ["MagazineReloading", _oldEH];
+private _oldReloadEH = _unit getVariable ["BN_reloadEH", -1];
+if (_oldReloadEH >= 0) then {
+	_unit removeEventHandler ["MagazineReloading", _oldReloadEH];
 };
 
-private _eh = _unit addEventHandler ["MagazineReloading", {
+private _oldReloadedEH = _unit getVariable ["BN_reloadedEH", -1];
+if (_oldReloadedEH >= 0) then {
+	_unit removeEventHandler ["Reloaded", _oldReloadedEH];
+};
+
+private _reloadedEH = _unit addEventHandler ["Reloaded", {
 	params ["_unit", "_weapon", "_muzzle"];
 
-	if (isNull _unit || {
-		!alive _unit
-	}) exitWith {};
+	_unit setVariable [
+		"BN_reloadCompleted",
+		[_unit getVariable ["BN_reloadToken", -1], _weapon, _muzzle]
+	];
+}];
+_unit setVariable ["BN_reloadedEH", _reloadedEH];
 
-	private _token = (_unit getVariable ["BN_reloadToken", 0]) + 1;
-	_unit setVariable ["BN_reloadToken", _token];
+private _reloadEH = _unit addEventHandler ["MagazineReloading", {
+	params ["_unit", "_weapon", "_muzzle"];
 
-	private _savedStamina = getStamina _unit;
-
-	private _staminaWasEnabled = _unit getVariable ["BN_staminaWasEnabled", isStaminaEnabled _unit];
-	_unit setVariable ["BN_staminaWasEnabled", _staminaWasEnabled];
-
-	private _sprintReloadStaminaCost = 5;
-
-	// Sprint cheese check - true if evasive or sprint animation, standing or crouched only (not prone).
-	// We can use the animation state to determine if evasive or sprint
-	// it's a very cheap check: https// community.bohemia.net/wiki/AnimationTitles
-	// Defined here (inside the handler) because event handler code does not
-	// capture local variables from the outer script and then passed to the spawn below.
-	private _isSprintingCheck = {
-		params ["_unit"];
-		private _anim = toLower animationState _unit;
-		("evas" in _anim || "spr" in _anim) && {
-			stance _unit in ["STAND", "CROUCH"]
-		}
+	private _activeReload = !isNil {
+		_unit getVariable "BN_staminaWasEnabled"
+	};
+	private _activeFiringSuspend = !isNil {
+		_unit getVariable "BN_firedStaminaWasEnabled"
 	};
 
-	private _wasSprinting = [_unit] call _isSprintingCheck;
+	if (
+		isNull _unit ||
+		{!local _unit} ||
+		{!alive _unit} ||
+		{!isStaminaEnabled _unit && {
+			!_activeReload && {
+				!_activeFiringSuspend
+			}
+		}}
+	) exitWith {};
+
+	// A second reload event replaces an interrupted monitor and takes ownership
+	// of the same stamina state.
+	private _token = (_unit getVariable ["BN_reloadToken", 0]) + 1;
+	_unit setVariable ["BN_reloadToken", _token];
+	_unit setVariable ["BN_reloadCompleted", []];
+	_unit setVariable ["BN_firedToken", (_unit getVariable ["BN_firedToken", 0]) + 1];
+	_unit setVariable ["BN_firedStaminaWasEnabled", nil];
+	_unit setVariable ["BN_firedSavedStamina", nil];
+
+	private _savedStamina = getStamina _unit;
+	private _staminaWasEnabled = _unit getVariable ["BN_staminaWasEnabled", true];
+	_unit setVariable ["BN_staminaWasEnabled", _staminaWasEnabled];
+	_unit setVariable ["BN_reloadSavedStamina", _savedStamina];
 
 	_unit enableStamina false;
 
 	[
 		_unit,
+		_weapon,
 		_muzzle,
 		_token,
 		_savedStamina,
-		_staminaWasEnabled,
-		_sprintReloadStaminaCost,
-		_wasSprinting,
-		_isSprintingCheck
-		] spawn {
-			params [
-				"_unit",
-				"_muzzle",
-				"_token",
-				"_savedStamina",
-				"_staminaWasEnabled",
-				"_sprintReloadStaminaCost",
-				"_wasSprinting",
-				"_isSprintingCheck"
-			];
+		_staminaWasEnabled
+	] spawn {
+		params [
+			"_unit",
+			"_weapon",
+			"_muzzle",
+			"_token",
+			"_savedStamina",
+			"_staminaWasEnabled"
+		];
 
-			// Wait for reload to begin.
-			private _startTimeout = diag_tickTime + 10;
-			private _reloadStarted = false;
+		private _sprintTimeAccumulated = 0;
+		private _lastSampleTime = diag_tickTime;
+		private _reloadStarted = false;
+		private _reloadFinished = false;
+		private _reloadCancelled = false;
+		private _reloadClearedTime = -1;
+		private _startTimeout = diag_tickTime + 10;
+		private _reloadTimeout = -1;
 
-			waitUntil {
-				sleep 0.1;
-
-				if (isNull _unit || {
-					!alive _unit
-				}) exitWith {
-					true
-				};
-
-				if ((_unit getVariable ["BN_reloadToken", -1]) != _token) exitWith {
-					true
-				};
-
-				if (!_wasSprinting && {
-					[_unit] call _isSprintingCheck
-				}) then {
-					_wasSprinting = true;
-				};
-
-				private _state = _unit weaponState _muzzle;
-
-				private _roundPhase = _state param [5, -1];
-				private _magazinePhase = _state param [6, 0];
-
-				if ( _roundPhase > 0 || {
-					_magazinePhase > 0
-				}
-				) then {
-					_reloadStarted = true;
-				};
-
-				_reloadStarted || {
-					diag_tickTime > _startTimeout
-				}
-			};
+		waitUntil {
+			sleep 0.05;
 
 			if (
-			isNull _unit ||
-			{
-				!alive _unit
-			} ||
-			{
-				(_unit getVariable ["BN_reloadToken", -1]) != _token
-			}
-			) exitWith {};
-
-			// reload never started.
-			if (!_reloadStarted) exitWith {
-				_unit enableStamina _staminaWasEnabled;
-				_unit setStamina _savedStamina;
-				_unit setVariable ["BN_staminaWasEnabled", nil];
+				isNull _unit ||
+				{!local _unit} ||
+				{!alive _unit} ||
+				{(_unit getVariable ["BN_reloadToken", -1]) != _token}
+			) exitWith {
+				true
 			};
 
-			// Monitor reload.
-			private _reloadTimeout = diag_tickTime + 60;
-			private _reloadFinished = false;
+			private _sampleTime = diag_tickTime;
+			private _elapsedTime = _sampleTime - _lastSampleTime;
+			_lastSampleTime = _sampleTime;
 
-			waitUntil {
-				sleep 0.1;
+			if ([_unit] call vn_mf_fnc_is_sprinting) then {
+				_sprintTimeAccumulated = _sprintTimeAccumulated + _elapsedTime;
+			};
 
-				if (isNull _unit || {
-					!alive _unit
-				}) exitWith {
-					true
-				};
+			_unit setStamina _savedStamina;
 
-				if ((_unit getVariable ["BN_reloadToken", -1]) != _token) exitWith {
-					true
-				};
+			if (currentWeapon _unit != _weapon || {
+				currentMuzzle _unit != _muzzle
+			}) exitWith {
+				_reloadCancelled = true;
+				true
+			};
 
-				private _state = _unit weaponState _muzzle;
+			private _reloadCompleted = _unit getVariable ["BN_reloadCompleted", []];
+			if (
+				_reloadCompleted isEqualTo [_token, _weapon, _muzzle]
+			) exitWith {
+				_reloadFinished = true;
+				_reloadStarted = true;
+				true
+			};
 
-				private _roundPhase = _state param [5, -1];
-				private _magazinePhase = _state param [6, 0];
+			private _state = _unit weaponState _muzzle;
+			private _roundPhase = _state param [5, -1];
+			private _magazinePhase = _state param [6, 0];
 
-				// Maintain stamina during reload.
-				_unit setStamina _savedStamina;
+			if (!_reloadStarted && {
+				_roundPhase > 0 || {
+					_magazinePhase > 0
+				}
+			}) then {
+				_reloadStarted = true;
+				_reloadTimeout = diag_tickTime + 60;
+			};
 
-				// Latch: penalty applies if the unit sprinted at any point during the reload.
-				if (!_wasSprinting && {
-					[_unit] call _isSprintingCheck
-				}) then {
-					_wasSprinting = true;
-				};
-
-				if (
-				_roundPhase <= 0 &&
-				{
+			if (_reloadStarted && {
+				_roundPhase <= 0 && {
 					_magazinePhase <= 0
 				}
-				) then {
-					_reloadFinished = true;
+			}) then {
+				if (_reloadClearedTime < 0) then {
+					_reloadClearedTime = diag_tickTime;
 				};
 
-				_reloadFinished || {
+				if (diag_tickTime - _reloadClearedTime >= 0.1) exitWith {
+					_reloadCancelled = true;
+					true
+				};
+			} else {
+				_reloadClearedTime = -1;
+			};
+
+			_reloadFinished || {
+				_reloadCancelled
+			} || {
+				!_reloadStarted && {
+					diag_tickTime > _startTimeout
+				}
+			} || {
+				_reloadStarted && {
 					diag_tickTime > _reloadTimeout
 				}
-			};
-
-			// if null, dead, or different token just exit
-			if (isNull _unit || {
-				!alive _unit
-			} || {
-				(_unit getVariable ["BN_reloadToken", -1]) != _token
-			}) exitWith {};
-
-			// Safety timeout, reset to a known good state
-			if (!_reloadFinished) exitWith {
-				_unit enableStamina _staminaWasEnabled;
-				_unit setStamina _savedStamina;
-				_unit setVariable ["BN_staminaWasEnabled", nil];
-			};
-
-			// Penalty applies if the unit sprinted at any point during the reload.
-			private _appliedPenalty = [0, _sprintReloadStaminaCost] select _wasSprinting;
-
-			private _targetStamina = (_savedStamina - _appliedPenalty) max 0;
-
-			// Reenable the stamina, set the target, and update the unit
-			_unit enableStamina _staminaWasEnabled;
-			_unit setStamina _targetStamina;
-			_unit setVariable ["BN_staminaWasEnabled", nil];
-
-			private _debug = false;
-
-			if (_debug isEqualTo true) then {
-				systemChat format [
-					"[BN] Reload finished | Sprinting: %1 | Penalty: %2 sec | Stamina: %3 | Sprint: %4",
-					_wasSprinting,
-					_appliedPenalty,
-					getStamina _unit,
-					isSprintAllowed _unit
-				];
-			};
+			}
 		};
-	}];
 
-	_unit setVariable ["BN_reloadEH", _eh];
+		if (
+			isNull _unit ||
+			{!local _unit} ||
+			{!alive _unit} ||
+			{(_unit getVariable ["BN_reloadToken", -1]) != _token}
+		) exitWith {};
+
+		private _penaltyResult = [_unit, _sprintTimeAccumulated] call vn_mf_fnc_get_reload_sprint_penalty;
+		private _appliedPenalty = _penaltyResult select 0;
+		private _loadFactor = _penaltyResult select 1;
+		private _targetStamina = (_savedStamina - _appliedPenalty) max 0;
+
+		_unit enableStamina _staminaWasEnabled;
+		_unit setStamina _targetStamina;
+		_unit setVariable ["BN_staminaWasEnabled", nil];
+		_unit setVariable ["BN_reloadSavedStamina", nil];
+
+		private _debug = false;
+		if (_debug) then {
+			systemChat format [
+				"[BN] Reload %1 | Sprint: %2s | Load factor: %3 | Penalty: %4 | Stamina: %5",
+				["cancelled", "finished"] select _reloadFinished,
+				_sprintTimeAccumulated,
+				_loadFactor,
+				_appliedPenalty,
+				getStamina _unit
+			];
+		};
+	};
+}];
+_unit setVariable ["BN_reloadEH", _reloadEH];
