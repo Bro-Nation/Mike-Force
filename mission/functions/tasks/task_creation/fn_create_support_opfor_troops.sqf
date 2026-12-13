@@ -679,7 +679,10 @@ if (_unitType isEqualTo "foot") then {
             };
 
             if (!isNull _veh) then {
-                createVehicleCrew _veh;
+                private _crewGroup = createVehicleCrew _veh;
+                if (!isNull _crewGroup) then {
+                    _crewGroup deleteGroupWhenEmpty true;
+                };
                 {
                     [_x, _bodyCleanupLifetime, _debugMsg, _targetOwner] call _registerBodyCleanup;
                     [_x] joinSilent _group;
@@ -757,7 +760,10 @@ if (_unitType isEqualTo "foot") then {
                 _veh setDir _flightDir;
                 _veh flyInHeight _flightAlt;
                 _veh setVelocityModelSpace [0, _flightSpeed, 0];
-                createVehicleCrew _veh;
+                private _crewGroup = createVehicleCrew _veh;
+                if (!isNull _crewGroup) then {
+                    _crewGroup deleteGroupWhenEmpty true;
+                };
                 {
                     [_x, _bodyCleanupLifetime, _debugMsg, _targetOwner] call _registerBodyCleanup;
                 } forEach crew _veh;
