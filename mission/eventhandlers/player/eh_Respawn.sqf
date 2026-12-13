@@ -58,3 +58,6 @@ if (_isTunnelRespawn) then {
     player setUnitFreefallHeight 100;
     player setVariable ["inTunnel", false, true];
 };
+
+// Re add the watcher on respawn, old one expires when _unit dead
+[player] call vn_mf_fnc_veh_asset_add_player_lock_watcher;
