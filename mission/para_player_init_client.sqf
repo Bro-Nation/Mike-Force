@@ -114,6 +114,12 @@ private _fnc_tick_loading_screen = {
 
 params ["_player", "_didJIP"];
 
+// Check required mods on the client; the server remains authoritative for curator access.
+if (hasInterface && {[] call vn_mf_fnc_check_zeus_pack}) then {
+	diag_log format ["[CLIENT] Player %1 (%2) passed the Zeus mod check", name player, getPlayerUID player];
+	[player] remoteExec ["vn_mf_fnc_curator_init", 2];
+};
+
 _loadingTickProgress = [_loadingTickProgress] call _fnc_tick_loading_screen;
 
 // Initialize earplug volumes from saved profile settings
