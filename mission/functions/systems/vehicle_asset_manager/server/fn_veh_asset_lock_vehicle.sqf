@@ -45,9 +45,7 @@ if (isNil "_ammoVehicles") then {
 if (
     _vehicleType in _ammoVehicles
     || { _manualBypassVehicleTypes findIf { _x in _vehicleType } != -1 }
-) exitWith {
-    diag_log format ["vn_mf_fnc_veh_asset_lock_vehicle: Vehicle %1 is a bypass type, lock skipped", _vehicleType];
-};
+) exitWith {};
 
 //Prevent locking if a player is within 10 (?) metres
 if (allPlayers inAreaArray [getPos _vehicle, 10, 10] isNotEqualTo [] || _vehicle getVariable ["vn_mf_g_veh_asset_locked", false]) exitWith {};
