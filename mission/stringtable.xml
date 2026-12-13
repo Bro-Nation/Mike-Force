@@ -884,8 +884,24 @@
         <English>Building Placement</English>
       </Key>
       <Key ID="STR_para_building_hint_body">
-        <Original>&lt;t color='#23aa50'&gt;[LMB]/[RMB]&lt;/t&gt; to cycle placement mode.&lt;br/&gt;&lt;br/&gt;Building can be placed with the 'build' action when the building is green. Buildings must not be colliding, and must be placed on a surface.</Original>
-        <English>&lt;t color='#23aa50'&gt;[LMB]/[RMB]&lt;/t&gt; to cycle placement mode.&lt;br/&gt;&lt;br/&gt;Building can be placed with the 'build' action when the building is green. Buildings must not be colliding, and must be placed on a surface.</English>
+        <Original>&lt;t color='#23aa50'&gt;[LMB]/[RMB]&lt;/t&gt; to cycle placement mode. &lt;t color='#23aa50'&gt;[R]&lt;/t&gt; rotates 45 degrees, &lt;t color='#23aa50'&gt;[Ctrl+R]&lt;/t&gt; rotates 30 degrees, &lt;t color='#23aa50'&gt;[T]&lt;/t&gt; snaps to a surface, and &lt;t color='#23aa50'&gt;[Ctrl+T]&lt;/t&gt; toggles terrain alignment.&lt;br/&gt;&lt;br/&gt;Building can be placed with the 'build' action when the building is green. Buildings must not be colliding, and must be placed on a surface.</Original>
+        <English>&lt;t color='#23aa50'&gt;[LMB]/[RMB]&lt;/t&gt; to cycle placement mode. &lt;t color='#23aa50'&gt;[R]&lt;/t&gt; rotates 45 degrees, &lt;t color='#23aa50'&gt;[Ctrl+R]&lt;/t&gt; rotates 30 degrees, &lt;t color='#23aa50'&gt;[T]&lt;/t&gt; snaps to a surface, and &lt;t color='#23aa50'&gt;[Ctrl+T]&lt;/t&gt; toggles terrain alignment.&lt;br/&gt;&lt;br/&gt;Building can be placed with the 'build' action when the building is green. Buildings must not be colliding, and must be placed on a surface.</English>
+      </Key>
+      <Key ID="STR_para_building_snap_no_surface">
+        <Original>No surface within 2 metres of the building.</Original>
+        <English>No surface within 2 metres of the building.</English>
+      </Key>
+      <Key ID="STR_para_building_snap_steep">
+        <Original>The terrain is too steep to align the building.</Original>
+        <English>The terrain is too steep to align the building.</English>
+      </Key>
+      <Key ID="STR_para_building_terrain_align_on">
+        <Original>Terrain alignment enabled.</Original>
+        <English>Terrain alignment enabled.</English>
+      </Key>
+      <Key ID="STR_para_building_terrain_align_off">
+        <Original>Terrain alignment disabled.</Original>
+        <English>Terrain alignment disabled.</English>
       </Key>
       <Key ID="STR_para_building_placing_in_progress">
         <Original>Placing Building</Original>
