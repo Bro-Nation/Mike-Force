@@ -650,6 +650,7 @@ class CfgFunctions
 			class veh_asset_setup_package_wreck_action_local {};
 			class veh_asset_update_spawn_point_data {};
 			class veh_asset_client_locate_vehicle_spawn_point {};
+			class veh_asset_add_player_lock_watcher {};
 		};
 
 		class system_vehicle_asset_manager_global
