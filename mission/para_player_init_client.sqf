@@ -477,6 +477,20 @@ vn_fnc_toggle_playericons = {
     } else {};
 }] call BIS_fnc_addScriptedEventHandler;
 
+[missionNamespace, "arsenalOpened", {
+    if (isStaminaEnabled player) then {
+        player setVariable ["BN_arsenalSavedStamina", getStamina player];
+    };
+}] call BIS_fnc_addScriptedEventHandler;
+
+[missionNamespace, "arsenalClosed", {
+    private _savedStamina = player getVariable "BN_arsenalSavedStamina";
+    if (!isNil "_savedStamina") then {
+        player setStamina _savedStamina;
+        player setVariable ["BN_arsenalSavedStamina", nil];
+    };
+}] call BIS_fnc_addScriptedEventHandler;
+
 //Add Insignia on Respawn
 player addEventHandler ["Respawn", {
     params ["_unit", "_corpse"];
@@ -511,8 +525,6 @@ player addEventHandler ["Respawn", {
 // Slingloading specifica keybinds
 [] call vn_mf_fnc_bn_add_slingload_keybinds;
 
-// Check required mods on the client; the server remains authoritative for curator access.
-if (hasInterface && {[] call vn_mf_fnc_check_zeus_pack}) then {
-	diag_log format ["[CLIENT] Player %1 (%2) passed the Zeus mod check", name player, getPlayerUID player];
-	[player] remoteExec ["vn_mf_fnc_curator_init", 2];
-};
+
+// Install event handlers/watcher to handle stamina around reloads
+[player] call vn_mf_fnc_fix_reload_stamina;
