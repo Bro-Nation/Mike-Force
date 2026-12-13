@@ -96,7 +96,6 @@ params ["_pos"];
 		_siteStore setVariable ["markers", [_mainMarker]];
 		_siteStore setVariable ["partialMarkers", [_markerPartial]];
 		_siteStore setVariable ["objectsToDestroy", _objectsToDestroy];
-		[_siteStore, _objs] call vn_mf_fnc_sites_utils_request_static_crews;
 	},
 	//Teardown condition check code
 	{
